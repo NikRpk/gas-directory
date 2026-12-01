@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@bolmso/auth": "https://github.com/NikRpk/bolmso-auth/archive/refs/tags/v0.1.0.tar.gz",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.114.0",
     "next": "16.3.4",
