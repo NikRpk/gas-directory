@@ -6,6 +6,7 @@ import {
   buildBolmsoLoginUrl,
   buildBolmsoLogoutUrl,
 } from "@/components/bolmso-auth";
+import { clearBrowserHostOnlySupabaseCookies } from "@/lib/supabase/cookie-options";
 
 function LoginContent() {
   const searchParams = useSearchParams();
@@ -15,6 +16,7 @@ function LoginContent() {
     : "/admin";
 
   useEffect(() => {
+    clearBrowserHostOnlySupabaseCookies(false);
     if (isNotAdmin) return;
     const targetUrl = `${window.location.origin}${rawNext}`;
     window.location.replace(
@@ -34,7 +36,7 @@ function LoginContent() {
               nextUrl: `${window.location.origin}${rawNext}`,
             })
           )
-        : "https://bolmso.app/login?app=gas";
+        : "https://www.bolmso.app/login?app=gas";
 
     return (
       <div className="mx-auto flex max-w-sm flex-col gap-6 px-6 py-24 text-center">
