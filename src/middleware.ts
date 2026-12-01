@@ -4,7 +4,11 @@ import { isAdminEmail } from "@/lib/admin";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { response, user } = await updateBolmsoSession(request);
+  const { response, user, blocked } = await updateBolmsoSession(request, {
+    blockBots: true,
+    securityHeaders: true,
+  });
+  if (blocked) return response;
 
   // Only /admin and /api/admin need protection; everything else is public.
   const isAdminPage = pathname.startsWith("/admin");

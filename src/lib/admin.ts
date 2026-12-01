@@ -1,14 +1,12 @@
-// Admin authorization: which signed-in Supabase users may use /admin.
-// Comma-separated emails in ADMIN_EMAILS (e.g. "nsropke@gmail.com").
+import {
+  getBolmsoAdminEmails,
+  isBolmsoAdminEmail,
+} from "@bolmso/auth/server";
 
 export function adminEmails(): string[] {
-  return (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+  return getBolmsoAdminEmails();
 }
 
 export function isAdminEmail(email: string | undefined | null): boolean {
-  if (!email) return false;
-  return adminEmails().includes(email.toLowerCase());
+  return isBolmsoAdminEmail(email);
 }
