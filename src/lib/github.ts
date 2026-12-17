@@ -1,28 +1,34 @@
 // Minimal GitHub Contents API client.
-//
-// Admin changes are committed straight to the repo (projects.json and files
-// under public/screenshots/). Vercel auto-deploys every push, so changes go
-// live about a minute after saving. The admin UI reads the latest committed
-// state through this same API, so it always shows what's coming, even while a
-// redeploy is still running.
-
 const GH_API = "https://api.github.com";
 const BRANCH = "main";
 
 function repo(): string {
   const repo = process.env.GITHUB_REPO;
-  if (!repo) throw new Error("GITHUB_REPO env var is not set");
+  if (!repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    throw new Error("GITHUB_REPO env var is not configured");
+  }
   return repo;
 }
 
 function headers(): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;
-  if (!token) throw new Error("GITHUB_TOKEN env var is not set");
+  if (!token) throw new Error("GITHUB_TOKEN env var is not configured");
   return {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
   };
+}
+
+function encodeRepoPath(rawPath: string): string {
+  const segments = rawPath.split("/").filter(Boolean);
+  if (segments.length === 0) throw new Error("Invalid repository path");
+  for (const seg of segments) {
+    if (seg === "." || seg === ".." || seg.includes("\\") || seg.includes("\0")) {
+      throw new Error("Invalid repository path segment");
+    }
+  }
+  return segments.map((s) => encodeURIComponent(s)).join("/");
 }
 
 export interface RepoFile {
@@ -31,13 +37,14 @@ export interface RepoFile {
 }
 
 export async function getRepoFile(path: string): Promise<RepoFile | null> {
+  const encoded = encodeRepoPath(path);
   const res = await fetch(
-    `${GH_API}/repos/${repo()}/contents/${path}?ref=${BRANCH}`,
+    `${GH_API}/repos/${repo()}/contents/${encoded}?ref=${BRANCH}`,
     { headers: headers(), cache: "no-store" }
   );
   if (res.status === 404) return null;
   if (!res.ok) {
-    throw new Error(`GitHub read failed for ${path}: ${res.status}`);
+    throw new Error(`GitHub read failed (${res.status})`);
   }
   const json = await res.json();
   return {
@@ -52,6 +59,7 @@ export async function putRepoFile(
   message: string,
   sha?: string
 ): Promise<void> {
+  const encoded = encodeRepoPath(path);
   const body: Record<string, unknown> = {
     message,
     branch: BRANCH,
@@ -62,7 +70,7 @@ export async function putRepoFile(
   if (sha) body.sha = sha;
 
   const res = await fetch(
-    `${GH_API}/repos/${repo()}/contents/${path}`,
+    `${GH_API}/repos/${repo()}/contents/${encoded}`,
     {
       method: "PUT",
       headers: { ...headers(), "Content-Type": "application/json" },
@@ -70,9 +78,7 @@ export async function putRepoFile(
     }
   );
   if (!res.ok) {
-    throw new Error(
-      `GitHub write failed for ${path}: ${res.status} ${await res.text()}`
-    );
+    throw new Error(`GitHub write failed (${res.status})`);
   }
 }
 
@@ -81,8 +87,9 @@ export async function deleteRepoFile(
   message: string,
   sha: string
 ): Promise<void> {
+  const encoded = encodeRepoPath(path);
   const res = await fetch(
-    `${GH_API}/repos/${repo()}/contents/${path}`,
+    `${GH_API}/repos/${repo()}/contents/${encoded}`,
     {
       method: "DELETE",
       headers: { ...headers(), "Content-Type": "application/json" },
@@ -90,8 +97,6 @@ export async function deleteRepoFile(
     }
   );
   if (!res.ok) {
-    throw new Error(
-      `GitHub delete failed for ${path}: ${res.status} ${await res.text()}`
-    );
+    throw new Error(`GitHub delete failed (${res.status})`);
   }
 }

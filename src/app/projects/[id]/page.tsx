@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { sanitizeExternalUrl } from "@bolmso/auth";
 import { enabledProjects, type Project } from "@/data/projects";
 
 export function generateStaticParams() {
@@ -34,6 +35,7 @@ export default async function ProjectPage({
   const { id } = await params;
   const project = enabledProjects.find((p) => p.id === id);
   if (!project) notFound();
+  const safeGithubUrl = sanitizeExternalUrl(project.githubUrl, { allowHttp: false });
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
@@ -69,9 +71,9 @@ export default async function ProjectPage({
         </p>
 
         <div className="flex flex-wrap gap-3">
-          {project.githubUrl ? (
+          {safeGithubUrl ? (
             <a
-              href={project.githubUrl}
+              href={safeGithubUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-on-primary shadow-1 transition hover:bg-primary/90"
@@ -112,14 +114,16 @@ export default async function ProjectPage({
 
           <Section title="Installation">
             <p className="leading-relaxed text-on-surface">{project.installNotes}</p>
-            {project.githubUrl && (
+            {safeGithubUrl && (
               <div className="mt-4 rounded-xl bg-surface-container-low p-4 text-sm">
                 <p className="mb-1 font-medium text-on-surface">Source code</p>
                 <a
-                  href={project.githubUrl}
+                  href={safeGithubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="break-all text-primary hover:underline"
                 >
-                  {project.githubUrl}
+                  {safeGithubUrl}
                 </a>
               </div>
             )}
